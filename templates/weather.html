@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nottingham Weather Travel Guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+
+    <!-- Tailwind配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFFB',
+                        accent: '#722ED1',
+                        success: '#00B42A',
+                        warning: '#FF7D00',
+                        danger: '#F53F3F',
+                        neutral: {
+                            100: '#F2F3F5',
+                            200: '#E5E6EB',
+                            300: '#C9CDD4',
+                            400: '#86909C',
+                            500: '#4E5969',
+                            600: '#272E3B',
+                            700: '#1D2129',
+                        }
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 10px 30px -5px rgba(22, 93, 255, 0.1)',
+                        'card-hover': '0 20px 40px -5px rgba(22, 93, 255, 0.2)',
+                    }
+                },
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .gradient-bg {
+                background: linear-gradient(135deg, #165DFF 0%, #36CFFB 100%);
+            }
+            .card-gradient {
+                background: linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.8) 100%);
+                backdrop-filter: blur(10px);
+            }
+            .text-gradient {
+                background-clip: text;
+                -webkit-background-clip: text;
+                color: transparent;
+                background-image: linear-gradient(90deg, #165DFF, #722ED1);
+            }
+            .weather-badge {
+                @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+            }
+            .sidebar-link {
+                @apply flex items-center gap-3 px-4 py-3 text-neutral-500 hover:bg-primary/10 hover:text-primary rounded-lg transition-all duration-200;
+            }
+            .sidebar-link.active {
+                @apply bg-primary/10 text-primary font-medium;
+            }
+            .radar-panel {
+                @apply lg:w-96 w-full lg:fixed lg:top-24 lg:right-4 z-20 bg-white rounded-xl shadow-lg overflow-hidden;
+            }
+            .radar-image-container {
+                @apply relative overflow-hidden rounded-lg bg-neutral-100 transition-all duration-300 w-full;
+                /* 移除固定的aspect-ratio，让容器自适应内容 */
+            }
+            #radar-image, #modal-radar-image {
+                @apply w-full h-full object-cover;
+            }
+            .radar-controls {
+                @apply absolute top-2 right-2 flex gap-1 z-10;
+            }
+            .radar-control-btn {
+                @apply w-8 h-8 flex items-center justify-center bg-black/50 text-white rounded-full backdrop-blur-sm hover:bg-black/70 transition-colors cursor-pointer;
+            }
+            .radar-modal {
+                @apply fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 hidden;
+            }
+            .radar-modal-content {
+                @apply relative max-w-4xl max-h-[90vh] w-full;
+            }
+            .radar-modal-image {
+                @apply max-h-[80vh] w-auto h-auto object-contain mx-auto;
+            }
+        }
+    </style>
+</head>
+<body class="font-inter bg-neutral-100 min-h-screen flex">
+    <!-- 左侧可伸缩导航栏 -->
+    <aside id="sidebar" class="fixed top-0 left-0 bg-white shadow-lg w-64 h-screen transition-all duration-300 ease-in-out z-30 border-r border-neutral-200">
+        <div class="flex items-center justify-between p-4 border-b border-neutral-200">
+            <h2 class="font-bold text-primary text-xl">Travel Guide</h2>
+            <button id="toggle-sidebar" class="p-2 rounded-md hover:bg-neutral-100 transition-colors">
+                <i class="fa fa-bars text-neutral-500"></i>
+            </button>
+        </div>
+
+        <nav class="py-4 px-3">
+            <div class="space-y-1">
+                <a href="/" class="sidebar-link">
+                    <i class="fa fa-home w-5 text-center"></i>
+                    <span class="sidebar-text">Home</span>
+                </a>
+                <a href="/weather" class="sidebar-link active">
+                    <i class="fa fa-cloud w-5 text-center"></i>
+                    <span class="sidebar-text">Weather</span>
+                </a>
+                <a href="/pollution" class="sidebar-link">
+                    <i class="fa fa-leaf w-5 text-center"></i>
+                    <span class="sidebar-text">Air Quality</span>
+                </a>
+            </div>
+
+            <div class="mt-8 pt-4 border-t border-neutral-200">
+                <h3 class="px-4 text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">Set</h3>
+                <div class="space-y-1">
+                    <a href="#" class="sidebar-link">
+                        <i class="fa fa-cog w-5 text-center"></i>
+                        <span class="sidebar-text">Preferences</span>
+                    </a>
+                    <a href="#" class="sidebar-link">
+                        <i class="fa fa-info-circle w-5 text-center"></i>
+                        <span class="sidebar-text">About</span>
+                    </a>
+                </div>
+            </div>
+        </nav>
+    </aside>
+
+    <!-- 雷达图片面板 -->
+    <div id="radar-panel" class="radar-panel hidden lg:block">
+        <div class="bg-primary text-white p-4">
+            <h3 class="font-bold flex items-center">
+                <i class="fa fa-satellite mr-2"></i>
+                Weather Radar
+            </h3>
+        </div>
+        <div class="p-4">
+            <!-- 雷达图片容器（带缩放控制） -->
+            <div class="radar-image-container">
+                <div class="radar-controls">
+                    <button id="zoom-out" class="radar-control-btn" title="Zoom Out">
+                        <i class="fa fa-search-minus"></i>
+                    </button>
+                    <button id="zoom-in" class="radar-control-btn" title="Zoom In">
+                        <i class="fa fa-search-plus"></i>
+                    </button>
+                    <button id="reset-zoom" class="radar-control-btn" title="Reset Zoom">
+                        <i class="fa fa-refresh"></i>
+                    </button>
+                    <!-- 移除了全屏按钮 -->
+                </div>
+                <img id="radar-image" src="" alt="Weather Radar" class="cursor-move" />
+            </div>
+
+            <div class="mt-4 text-center text-sm text-neutral-500">
+                <p id="radar-timestamp">Loading radar data...</p>
+                <p id="zoom-level" class="mt-1 text-xs">Zoom: 100%</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 移除了雷达图片模态框 -->
+
+    <!-- 主内容区 -->
+    <div class="flex-1 flex flex-col overflow-hidden lg:pr-88">
+        <!-- 顶部导航栏 -->
+        <header class="gradient-bg text-white shadow-lg z-20">
+            <div class="container mx-auto px-4 py-6 md:py-8">
+                <div class="flex flex-col md:flex-row justify-between items-center">
+                    <div>
+                        <h1 class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold tracking-tight">
+                            Weather Travel Guide
+                        </h1>
+                        <p class="text-white/80 mt-1" id="guide-date-range">
+                            Nottingham Region • Loading...
+                        </p>
+                    </div>
+                    <div class="mt-4 md:mt-0 flex items-center space-x-2">
+                        <i class="fa fa-map-marker text-xl"></i>
+                        <span class="font-medium">Nottingham, United Kingdom</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 内容滚动区域 -->
+        <div class="flex-1 overflow-y-auto">
+            <!-- 加载状态 -->
+            <div id="loading" class="container mx-auto px-4 py-16 text-center">
+                <i class="fa fa-spinner fa-spin text-4xl text-primary mb-4"></i>
+                <p class="text-neutral-500 text-lg">Loading weather data...</p>
+            </div>
+
+            <!-- 错误状态 -->
+            <div id="error" class="container mx-auto px-4 py-16 text-center hidden">
+                <i class="fa fa-exclamation-circle text-4xl text-danger mb-4"></i>
+                <p class="text-neutral-500 text-lg" id="error-message">Failed to load data</p>
+            </div>
+
+            <!-- 主要内容区（初始隐藏） -->
+            <main class="container mx-auto px-4 py-8 md:py-12 hidden" id="contentContainer">
+                <!-- 总体摘要卡片 -->
+                <section class="mb-12">
+                    <div class="card-gradient rounded-2xl shadow-card p-6 md:p-8 transition-all duration-300 hover:shadow-card-hover">
+                        <h2 class="text-[clamp(1.2rem,2vw,1.5rem)] font-bold text-neutral-700 mb-6 flex items-center">
+                            <i class="fa fa-bar-chart text-primary mr-3"></i>
+                            <span class="text-gradient">Overall Summary</span>
+                        </h2>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <!-- 温度趋势 -->
+                            <div class="bg-white/70 rounded-xl p-5 border border-neutral-200">
+                                <h3 class="font-semibold text-neutral-600 mb-3 flex items-center">
+                                    <i class="fa fa-thermometer-half text-warning mr-2"></i>
+                                    Temperature Trend
+                                </h3>
+                                <p class="text-neutral-500 text-sm md:text-base" id="temperature-trend"></p>
+                            </div>
+
+                            <!-- 风力趋势 -->
+                            <div class="bg-white/70 rounded-xl p-5 border border-neutral-200">
+                                <h3 class="font-semibold text-neutral-600 mb-3 flex items-center">
+                                    <i class="fa fa-location-arrow text-secondary mr-2"></i>
+                                    Wind Trend
+                                </h3>
+                                <p class="text-neutral-500 text-sm md:text-base" id="wind-trend"></p>
+                            </div>
+
+                            <!-- 核心提醒 -->
+                            <div class="bg-white/70 rounded-xl p-5 border border-neutral-200">
+                                <h3 class="font-semibold text-neutral-600 mb-3 flex items-center">
+                                    <i class="fa fa-exclamation-circle text-accent mr-2"></i>
+                                    Key Reminders
+                                </h3>
+                                <p class="text-neutral-500 text-sm md:text-base" id="key-reminders"></p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 温度趋势图表 -->
+                <section class="mb-12">
+                    <div class="card-gradient rounded-2xl shadow-card p-6 md:p-8 transition-all duration-300 hover:shadow-card-hover">
+                        <h2 class="text-[clamp(1.2rem,2vw,1.5rem)] font-bold text-neutral-700 mb-6 flex items-center">
+                            <i class="fa fa-line-chart text-primary mr-3"></i>
+                            <span class="text-gradient">Temperature & Wind Trend</span>
+                        </h2>
+
+                        <div class="bg-white/70 rounded-xl p-4 md:p-6 border border-neutral-200">
+                            <canvas id="weatherChart" height="300"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 时间点详情卡片 -->
+                <section class="mb-8">
+                    <h2 class="text-[clamp(1.2rem,2vw,1.5rem)] font-bold text-neutral-700 mb-6 flex items-center">
+                        <i class="fa fa-clock-o text-primary mr-3"></i>
+                        <span class="text-gradient">Hourly Details</span>
+                    </h2>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="time-points-container">
+                        <!-- 时间点卡片会通过JS动态生成 -->
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- 页脚 -->
+        <footer class="bg-neutral-700 text-white py-8">
+            <div class="container mx-auto px-4">
+                <div class="flex flex-col md:flex-row justify-between items-center">
+                    <div class="mb-4 md:mb-0">
+                        <p class="text-white/70 text-sm">
+                            © 2025 Weather Travel Guide | Data Source: Meteorological Service
+                        </p>
+                    </div>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-white/70 hover:text-white transition-colors">
+                            <i class="fa fa-info-circle"></i>
+                        </a>
+                        <a href="#" class="text-white/70 hover:text-white transition-colors">
+                            <i class="fa fa-refresh"></i>
+                        </a>
+                        <a href="#" class="text-white/70 hover:text-white transition-colors">
+                            <i class="fa fa-download"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+    // 雷达图片配置变量（可修改此变量来更换图片）
+    const RADAR_IMAGE_CONFIG = {
+        imageUrl: "/static/Europe.gif",
+        timestamp: "Updated: " + new Date().toLocaleString()
+    };
+
+    // 缩放控制变量
+    let currentZoom = 1.0;
+    const zoomStep = 0.2;
+    const maxZoom = 3.0;
+    const minZoom = 0.5;
+
+    // 拖动控制变量
+    let isDragging = false;
+    let startX, startY, translateX = 0, translateY = 0;
+
+    // 侧边栏伸缩功能
+    document.addEventListener('DOMContentLoaded', function() {
+        const sidebar = document.getElementById('sidebar');
+        const toggleBtn = document.getElementById('toggle-sidebar');
+        const sidebarTexts = document.querySelectorAll('.sidebar-text');
+
+        // 加载雷达图片
+        loadRadarImage();
+
+        // 初始化缩放控制事件
+        initZoomControls();
+
+        // 初始化拖动控制事件
+        initDragControls();
+
+        toggleBtn.addEventListener('click', function() {
+            sidebar.classList.toggle('w-64');
+            sidebar.classList.toggle('w-20');
+
+            // 切换文字显示
+            sidebarTexts.forEach(text => {
+                text.classList.toggle('hidden');
+            });
+
+            // 切换按钮图标
+            const icon = toggleBtn.querySelector('i');
+            if (sidebar.classList.contains('w-20')) {
+                icon.classList.remove('fa-bars');
+                icon.classList.add('fa-expand');
+            } else {
+                icon.classList.remove('fa-expand');
+                icon.classList.add('fa-bars');
+            }
+        });
+    });
+
+    // 加载雷达图片
+    function loadRadarImage() {
+        const radarImage = document.getElementById('radar-image');
+        const radarTimestamp = document.getElementById('radar-timestamp');
+
+        // 设置图片路径
+        radarImage.src = RADAR_IMAGE_CONFIG.imageUrl;
+
+        // 设置加载状态
+        radarImage.onload = function() {
+            radarTimestamp.textContent = RADAR_IMAGE_CONFIG.timestamp;
+            updateZoomLevelDisplay();
+        };
+
+        radarImage.onerror = function() {
+            radarImage.src = "https://via.placeholder.com/800x450?text=Radar+Image+Unavailable";
+            radarTimestamp.textContent = "Failed to load radar image";
+        };
+    }
+
+    // 初始化缩放控制
+    function initZoomControls() {
+        const radarImage = document.getElementById('radar-image');
+        const zoomInBtn = document.getElementById('zoom-in');
+        const zoomOutBtn = document.getElementById('zoom-out');
+        const resetBtn = document.getElementById('reset-zoom');
+
+        // 缩放控制事件
+        zoomInBtn.addEventListener('click', () => changeZoom(zoomStep));
+        zoomOutBtn.addEventListener('click', () => changeZoom(-zoomStep));
+        resetBtn.addEventListener('click', resetZoom);
+
+        // 双击放大
+        radarImage.addEventListener('dblclick', () => {
+            if (currentZoom < maxZoom) {
+                changeZoom(zoomStep);
+            } else {
+                resetZoom();
+            }
+        });
+
+        // 滚轮缩放（在图片上）
+        radarImage.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            if (e.deltaY < 0) {
+                changeZoom(zoomStep);
+            } else {
+                changeZoom(-zoomStep);
+            }
+        });
+    }
+
+    // 初始化拖动控制
+    function initDragControls() {
+        const radarImage = document.getElementById('radar-image');
+
+        // 鼠标按下事件
+        radarImage.addEventListener('mousedown', (e) => {
+            // 只有在缩放级别大于1时才能拖动
+            if (currentZoom > 1) {
+                isDragging = true;
+                startX = e.clientX - translateX;
+                startY = e.clientY - translateY;
+                radarImage.style.cursor = 'grabbing';
+            }
+        });
+
+        // 鼠标移动事件
+        document.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            translateX = e.clientX - startX;
+            translateY = e.clientY - startY;
+            updateImageTransform();
+        });
+
+        // 鼠标释放事件
+        document.addEventListener('mouseup', () => {
+            isDragging = false;
+            radarImage.style.cursor = currentZoom > 1 ? 'grab' : 'zoom-in';
+        });
+
+        // 鼠标离开事件
+        document.addEventListener('mouseleave', () => {
+            isDragging = false;
+            radarImage.style.cursor = currentZoom > 1 ? 'grab' : 'zoom-in';
+        });
+    }
+
+    // 改变缩放级别
+    function changeZoom(step) {
+        const newZoom = currentZoom + step;
+
+        // 限制缩放范围
+        if (newZoom >= minZoom && newZoom <= maxZoom) {
+            currentZoom = newZoom;
+            updateImageTransform();
+            updateZoomLevelDisplay();
+
+            // 更新光标样式
+            const radarImage = document.getElementById('radar-image');
+            if (currentZoom > 1) {
+                radarImage.style.cursor = 'grab';
+            } else if (currentZoom >= maxZoom) {
+                radarImage.style.cursor = 'zoom-out';
+            } else {
+                radarImage.style.cursor = 'zoom-in';
+            }
+        }
+    }
+
+    // 重置缩放
+    function resetZoom() {
+        currentZoom = 1.0;
+        translateX = 0;
+        translateY = 0;
+        updateImageTransform();
+        updateZoomLevelDisplay();
+
+        // 重置光标样式
+        const radarImage = document.getElementById('radar-image');
+        radarImage.style.cursor = 'zoom-in';
+    }
+
+    // 更新图片变换（缩放+平移）
+    function updateImageTransform() {
+        const radarImage = document.getElementById('radar-image');
+        radarImage.style.transform = `scale(${currentZoom}) translate(${translateX}px, ${translateY}px)`;
+    }
+
+    // 更新缩放级别显示
+    function updateZoomLevelDisplay() {
+        const zoomLevelEl = document.getElementById('zoom-level');
+        zoomLevelEl.textContent = `Zoom: ${Math.round(currentZoom * 100)}%`;
+    }
+
+    // 原有天气数据加载和渲染逻辑保持不变
+    async function loadAndRenderData() {
+        try {
+            const weatherResponse = await fetch("/api/weather-data");
+            const weatherData = await weatherResponse.json();
+
+            if (!weatherData.success) {
+                document.getElementById("loading").classList.add("hidden");
+                document.getElementById("error").classList.remove("hidden");
+                document.getElementById("error-message").textContent = weatherData.message;
+                return;
+            }
+
+            document.getElementById("loading").classList.add("hidden");
+            document.getElementById("contentContainer").classList.remove("hidden");
+
+            document.getElementById("guide-date-range").textContent = `Nottingham Region`;
+            renderWeatherSummary(weatherData.trend);
+            renderWeatherCards(weatherData.time_points);
+            await renderWeatherChart();
+
+        } catch (err) {
+            document.getElementById("loading").classList.add("hidden");
+            document.getElementById("error").classList.remove("hidden");
+            document.getElementById("error-message").textContent = `Network error: ${err.message}`;
+        }
+    }
+
+    async function renderWeatherChart() {
+        try {
+            const response = await fetch("/api/weather-chart-data");
+            const chartData = await response.json();
+
+            if (!chartData.success) {
+                console.error("Chart data error:", chartData.message);
+                return;
+            }
+
+            const timePoints = chartData.data;
+            if (!timePoints || timePoints.length === 0) {
+                console.error("No chart data available");
+                return;
+            }
+
+            const ctx = document.getElementById("weatherChart").getContext("2d");
+            const labels = timePoints.map(point => point.time.replace(" UTC", ""));
+            const tempData = timePoints.map(point => point.temperature);
+            const windData = timePoints.map(point => point.wind_speed);
+
+            new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: "Temperature (°C)",
+                            data: tempData,
+                            borderColor: "#FF7D00",
+                            backgroundColor: "rgba(255, 125, 0, 0.1)",
+                            borderWidth: 3,
+                            pointBackgroundColor: "#FF7D00",
+                            tension: 0.3,
+                            fill: true,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: "Wind Speed (m/s)",
+                            data: windData,
+                            borderColor: "#165DFF",
+                            backgroundColor: "rgba(22, 93, 255, 0.1)",
+                            borderWidth: 3,
+                            pointBackgroundColor: "#165DFF",
+                            tension: 0.3,
+                            fill: true,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Temperature (°C)'
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: 'Wind Speed (m/s)'
+                            },
+                            grid: {
+                                drawOnChartArea: false
+                            }
+                        }
+                    }
+                }
+            });
+        } catch (err) {
+            console.error("Error rendering chart:", err);
+        }
+    }
+
+    function renderWeatherSummary(trend) {
+        document.getElementById("temperature-trend").textContent = trend.temperature;
+        document.getElementById("wind-trend").textContent = trend.wind;
+        document.getElementById("key-reminders").textContent = trend.reminders;
+    }
+
+    function renderWeatherCards(timePoints) {
+        const container = document.getElementById("time-points-container");
+        container.innerHTML = "";
+
+        timePoints.forEach(point => {
+            const card = document.createElement("div");
+            card.className = "card-gradient rounded-2xl shadow-card p-6 transition-all duration-300 hover:shadow-card-hover";
+
+            const timeParts = point.time.split(" ");
+            const date = timeParts[0];
+            const hour = timeParts[1];
+
+            const tempBadge = `<span class="weather-badge ${getTemperatureColor(point.temperature.avg)}">
+                ${point.temperature.avg.toFixed(1)}°C
+            </span>`;
+
+            card.innerHTML = `
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <span class="text-sm text-neutral-400">Time Point ${point.index}</span>
+                        <h3 class="text-lg font-bold text-neutral-700 mt-1">${date}</h3>
+                        <p class="text-neutral-500">${hour} UTC</p>
+                    </div>
+                    ${tempBadge}
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 mb-5">
+                    <div class="bg-white/70 rounded-lg p-4 border border-neutral-200">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm text-neutral-500">Temperature</span>
+                            <i class="fa fa-thermometer-half text-warning"></i>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between">
+                                <span class="text-sm text-neutral-500">Avg</span>
+                                <span class="text-neutral-700 font-medium">${point.temperature.avg.toFixed(1)}°C</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm text-neutral-500">Max</span>
+                                <span class="text-neutral-700 font-medium">${point.temperature.max.toFixed(1)}°C</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm text-neutral-500">Min</span>
+                                <span class="text-neutral-700 font-medium">${point.temperature.min.toFixed(1)}°C</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white/70 rounded-lg p-4 border border-neutral-200">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm text-neutral-500">Wind & Pressure</span>
+                            <i class="fa fa-location-arrow text-primary"></i>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-neutral-500">Wind Speed</span>
+                                <span class="text-neutral-700 font-medium">${point.wind_speed.toFixed(1)} m/s</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-neutral-500">Pressure</span>
+                                <span class="text-neutral-700 font-medium">${point.pressure.toFixed(1)} hPa</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white/70 rounded-lg p-4 border border-neutral-200">
+                        <h4 class="text-sm font-semibold text-neutral-600 mb-2 flex items-center">
+                            <i class="fa fa-map-signs text-primary mr-2"></i>
+                            Travel Advice
+                        </h4>
+                        <p class="text-neutral-700 text-sm">${point.travel_advice}</p>
+                    </div>
+                    <div class="bg-white/70 rounded-lg p-4 border border-neutral-200">
+                        <h4 class="text-sm font-semibold text-neutral-600 mb-2 flex items-center">
+                            <i class="fa fa-shopping-bag text-accent mr-2"></i>
+                            Clothing Suggestion
+                        </h4>
+                        <p class="text-neutral-700 text-sm">${point.clothing_suggestion}</p>
+                    </div>
+                </div>
+            `;
+
+            container.appendChild(card);
+        });
+    }
+
+    function getTemperatureColor(temp) {
+        if (temp < 10) return 'bg-primary text-white';
+        else if (temp < 20) return 'bg-secondary text-white';
+        else if (temp < 28) return 'bg-success text-white';
+        else return 'bg-danger text-white';
+    }
+
+    window.onload = function() {
+        loadAndRenderData();
+        // 确保雷达图片在页面加载完成后也能显示
+        loadRadarImage();
+    };
+    </script>
+</body>
+</html>

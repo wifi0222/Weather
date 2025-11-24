@@ -1,0 +1,33 @@
+### Nottingham Region 2-Day Air Quality Travel Guide (2025-11-17 to 2025-11-18)
+1. 【2025-11-16 00:00 UTC】
+   - Major Pollutant: PM2.5 (Good)
+   - Particulate Details: PM2.5=3.15μg/m³, PM10=5.84μg/m³
+   - Gaseous Pollutant Highlights: Ozone normal, Carbon Monoxide slightly high
+   - Travel Advice: No special restrictions for outdoor activities.
+   - Protection Measures: No specific protection measures needed.
+
+2. 【2025-11-16 12:00 UTC】
+   - Major Pollutant: PM2.5 (Good)
+   - Particulate Details: PM2.5=4.32μg/m³, PM10=7.62μg/m³
+   - Gaseous Pollutant Highlights: Ozone normal, Carbon Monoxide slightly high
+   - Travel Advice: No special restrictions for outdoor activities.
+   - Protection Measures: No specific protection measures needed.
+
+3. 【2025-11-17 00:00 UTC】
+   - Major Pollutant: PM2.5 (Good)
+   - Particulate Details: PM2.5=3.97μg/m³, PM10=6.65μg/m³
+   - Gaseous Pollutant Highlights: Ozone normal, Carbon Monoxide slightly high
+   - Travel Advice: No special restrictions for outdoor activities.
+   - Protection Measures: No specific protection measures needed.
+
+4. 【2025-11-17 12:00 UTC】
+   - Major Pollutant: PM2.5 (Good)
+   - Particulate Details: PM2.5=4.38μg/m³, PM10=8.19μg/m³
+   - Gaseous Pollutant Highlights: Ozone normal, Carbon Monoxide slightly high
+   - Travel Advice: No special restrictions for outdoor activities.
+   - Protection Measures: No specific protection measures needed.
+
+### Overall Summary
+- Pollution Trend: Particulate matter levels remain generally good throughout the period, with slight increases in PM10 during the day. Gaseous pollutants are mostly within normal ranges, with Carbon Monoxide slightly elevated.
+- Key Reminders: Carbon Monoxide is slightly high, so sensitive individuals should be cautious. Ozone levels are normal throughout the day.
+- Overall Gaseous Pollutant Status: All gaseous pollutants are within normal ranges with no significant exceedances.

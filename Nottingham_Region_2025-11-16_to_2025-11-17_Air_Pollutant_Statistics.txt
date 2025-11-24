@@ -1,0 +1,191 @@
+================================================================================
+Nottingham Region Air Pollutant Prediction Statistics Report
+Statistical Period: 2025-11-16 to 2025-11-17 (4 time points total)
+Region Range: Latitude 52.5°N - 53.5°N, Longitude 358.5°E - 359.5°E
+Generated Time: 2025-11-20 12:50:30
+================================================================================
+
+#################### Prediction Result 1/4 ####################
+
+[Region Basic Information]
+  Prediction Time: 2025-11-16 00:00 UTC
+  Latitude Range: [np.float32(52.8), np.float32(53.2)]
+  Longitude Range: [np.float32(358.8), np.float32(359.2)]
+  Grid Count: 2×2
+
+[Particulate Matter (Surface Concentration, Unit: μg/m³)]
+  PM1 (Ultrafine Particulate Matter):
+    Average Value: 2.1261000633239746
+    Maximum Value: 2.226900100708008
+    Minimum Value: 2.0452001094818115
+  PM2.5 (Fine Particulate Matter):
+    Average Value: 3.150099992752075
+    Maximum Value: 3.4511001110076904
+    Minimum Value: 2.982599973678589
+  PM10 (Inhalable Particulate Matter):
+    Average Value: 5.84119987487793
+    Maximum Value: 6.269499778747559
+    Minimum Value: 4.997200012207031
+
+[Gaseous Pollutants (Surface Total Column Concentration, Unit: mol/m²)]
+  Total Column Carbon Monoxide:
+    Average Value: 0.0007999999797903001
+    Maximum Value: 0.0007999999797903001
+    Minimum Value: 0.0007999999797903001
+  Total Column Nitrogen Monoxide:
+    Average Value: 0.0
+    Maximum Value: 0.0
+    Minimum Value: 0.0
+  Total Column Nitrogen Dioxide:
+    Average Value: 0.0
+    Maximum Value: 0.0
+    Minimum Value: 0.0
+  Total Column Ozone:
+    Average Value: 0.006000000052154064
+    Maximum Value: 0.006000000052154064
+    Minimum Value: 0.006000000052154064
+  Total Column Sulfur Dioxide:
+    Average Value: 0.0
+    Maximum Value: 0.0
+    Minimum Value: 0.0
+
+================================================================================
+
+#################### Prediction Result 2/4 ####################
+
+[Region Basic Information]
+  Prediction Time: 2025-11-16 12:00 UTC
+  Latitude Range: [np.float32(52.8), np.float32(53.2)]
+  Longitude Range: [np.float32(358.8), np.float32(359.2)]
+  Grid Count: 2×2
+
+[Particulate Matter (Surface Concentration, Unit: μg/m³)]
+  PM1 (Ultrafine Particulate Matter):
+    Average Value: 3.3264999389648438
+    Maximum Value: 3.4834001064300537
+    Minimum Value: 3.1535000801086426
+  PM2.5 (Fine Particulate Matter):
+    Average Value: 4.320499897003174
+    Maximum Value: 4.502099990844727
+    Minimum Value: 4.024799823760986
+  PM10 (Inhalable Particulate Matter):
+    Average Value: 7.624300003051758
+    Maximum Value: 7.846399784088135
+    Minimum Value: 7.203499794006348
+
+[Gaseous Pollutants (Surface Total Column Concentration, Unit: mol/m²)]
+  Total Column Carbon Monoxide:
+    Average Value: 0.0007999999797903001
+    Maximum Value: 0.0007999999797903001
+    Minimum Value: 0.0007999999797903001
+  Total Column Nitrogen Monoxide:
+    Average Value: 0.0
+    Maximum Value: 0.0
+    Minimum Value: 0.0
+  Total Column Nitrogen Dioxide:
+    Average Value: 0.0
+    Maximum Value: 0.0
+    Minimum Value: 0.0
+  Total Column Ozone:
+    Average Value: 0.006200000178068876
+    Maximum Value: 0.006200000178068876
+    Minimum Value: 0.006200000178068876
+  Total Column Sulfur Dioxide:
+    Average Value: 0.0
+    Maximum Value: 0.0
+    Minimum Value: 0.0
+
+================================================================================
+
+#################### Prediction Result 3/4 ####################
+
+[Region Basic Information]
+  Prediction Time: 2025-11-17 00:00 UTC
+  Latitude Range: [np.float32(52.8), np.float32(53.2)]
+  Longitude Range: [np.float32(358.8), np.float32(359.2)]
+  Grid Count: 2×2
+
+[Particulate Matter (Surface Concentration, Unit: μg/m³)]
+  PM1 (Ultrafine Particulate Matter):
+    Average Value: 2.955399990081787
+    Maximum Value: 3.086699962615967
+    Minimum Value: 2.7291998863220215
+  PM2.5 (Fine Particulate Matter):
+    Average Value: 3.9723000526428223
+    Maximum Value: 4.154200077056885
+    Minimum Value: 3.859600067138672
+  PM10 (Inhalable Particulate Matter):
+    Average Value: 6.646900177001953
+    Maximum Value: 6.9903998374938965
+    Minimum Value: 6.081600189208984
+
+[Gaseous Pollutants (Surface Total Column Concentration, Unit: mol/m²)]
+  Total Column Carbon Monoxide:
+    Average Value: 0.0007999999797903001
+    Maximum Value: 0.0007999999797903001
+    Minimum Value: 0.0007999999797903001
+  Total Column Nitrogen Monoxide:
+    Average Value: 0.0
+    Maximum Value: 0.0
+    Minimum Value: 0.0
+  Total Column Nitrogen Dioxide:
+    Average Value: 0.0
+    Maximum Value: 0.0
+    Minimum Value: 0.0
+  Total Column Ozone:
+    Average Value: 0.005900000222027302
+    Maximum Value: 0.006000000052154064
+    Minimum Value: 0.005900000222027302
+  Total Column Sulfur Dioxide:
+    Average Value: 0.0
+    Maximum Value: 0.0
+    Minimum Value: 0.0
+
+================================================================================
+
+#################### Prediction Result 4/4 ####################
+
+[Region Basic Information]
+  Prediction Time: 2025-11-17 12:00 UTC
+  Latitude Range: [np.float32(52.8), np.float32(53.2)]
+  Longitude Range: [np.float32(358.8), np.float32(359.2)]
+  Grid Count: 2×2
+
+[Particulate Matter (Surface Concentration, Unit: μg/m³)]
+  PM1 (Ultrafine Particulate Matter):
+    Average Value: 2.835400104522705
+    Maximum Value: 3.321500062942505
+    Minimum Value: 2.493499994277954
+  PM2.5 (Fine Particulate Matter):
+    Average Value: 4.381199836730957
+    Maximum Value: 4.874599933624268
+    Minimum Value: 4.084199905395508
+  PM10 (Inhalable Particulate Matter):
+    Average Value: 8.188300132751465
+    Maximum Value: 8.787400245666504
+    Minimum Value: 7.538899898529053
+
+[Gaseous Pollutants (Surface Total Column Concentration, Unit: mol/m²)]
+  Total Column Carbon Monoxide:
+    Average Value: 0.0008999999845400453
+    Maximum Value: 0.0008999999845400453
+    Minimum Value: 0.0008999999845400453
+  Total Column Nitrogen Monoxide:
+    Average Value: 0.0
+    Maximum Value: 0.0
+    Minimum Value: 0.0
+  Total Column Nitrogen Dioxide:
+    Average Value: 0.0
+    Maximum Value: 0.0
+    Minimum Value: 0.0
+  Total Column Ozone:
+    Average Value: 0.005799999926239252
+    Maximum Value: 0.005900000222027302
+    Minimum Value: 0.005799999926239252
+  Total Column Sulfur Dioxide:
+    Average Value: 0.0
+    Maximum Value: 0.0
+    Minimum Value: 0.0
+
+================================================================================
+

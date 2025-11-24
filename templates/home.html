@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nottingham Travel Guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFFB',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .gradient-bg {
+                background: linear-gradient(135deg, #165DFF 0%, #36CFFB 100%);
+            }
+            .card-hover {
+                transition: transform 0.3s ease, box-shadow 0.3s ease;
+            }
+            .card-hover:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 10px 25px -5px rgba(22, 93, 255, 0.2);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <header class="gradient-bg text-white shadow-lg">
+        <div class="container mx-auto px-4 py-8">
+            <h1 class="text-[clamp(1.8rem,4vw,3rem)] font-bold text-center">Nottingham Travel Guide</h1>
+            <p class="text-center mt-2 text-white/80">Weather and Air Quality Information</p>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-16">
+        <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- 天气指南卡片 -->
+            <a href="/weather" class="block">
+                <div class="bg-white rounded-2xl shadow-lg overflow-hidden card-hover">
+                    <div class="h-48 bg-gradient-to-r from-blue-400 to-cyan-300 flex items-center justify-center">
+                        <i class="fa fa-cloud text-white text-7xl"></i>
+                    </div>
+                    <div class="p-6">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-2">Weather Guide</h2>
+                        <p class="text-gray-600 mb-4">Check current and forecasted weather conditions, temperature trends and travel advice.</p>
+                        <div class="inline-flex items-center text-primary font-medium">
+                            <span>View Weather Details</span>
+                            <i class="fa fa-arrow-right ml-2"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+
+            <!-- 空气质量卡片 -->
+            <a href="/pollution" class="block">
+                <div class="bg-white rounded-2xl shadow-lg overflow-hidden card-hover">
+                    <div class="h-48 bg-gradient-to-r from-purple-400 to-indigo-500 flex items-center justify-center">
+                        <i class="fa fa-leaf text-white text-7xl"></i>
+                    </div>
+                    <div class="p-6">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-2">Air Quality Guide</h2>
+                        <p class="text-gray-600 mb-4">Check pollutant levels, concentration trends and health protection recommendations.</p>
+                        <div class="inline-flex items-center text-primary font-medium">
+                            <span>View Air Quality Details</span>
+                            <i class="fa fa-arrow-right ml-2"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </main>
+
+    <footer class="bg-gray-800 text-white py-8 mt-16">
+        <div class="container mx-auto px-4 text-center">
+            <p>© 2025 Nottingham Travel Guide. All rights reserved.</p>
+        </div>
+    </footer>
+</body>
+</html>

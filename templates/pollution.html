@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nottingham Air Quality Travel Guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+
+    <!-- Tailwind配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFFB',
+                        accent: '#722ED1',
+                        success: '#00B42A',
+                        warning: '#FF7D00',
+                        danger: '#F53F3F',
+                        neutral: {
+                            100: '#F2F3F5',
+                            200: '#E5E6EB',
+                            300: '#C9CDD4',
+                            400: '#86909C',
+                            500: '#4E5969',
+                            600: '#272E3B',
+                            700: '#1D2129',
+                        }
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 10px 30px -5px rgba(22, 93, 255, 0.1)',
+                        'card-hover': '0 20px 40px -5px rgba(22, 93, 255, 0.2)',
+                    }
+                },
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .gradient-bg {
+                background: linear-gradient(135deg, #165DFF 0%, #36CFFB 100%);
+            }
+            .card-gradient {
+                background: linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.8) 100%);
+                backdrop-filter: blur(10px);
+            }
+            .text-gradient {
+                background-clip: text;
+                -webkit-background-clip: text;
+                color: transparent;
+                background-image: linear-gradient(90deg, #165DFF, #722ED1);
+            }
+            .pollutant-badge {
+                @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+            }
+            .sidebar-link {
+                @apply flex items-center gap-3 px-4 py-3 text-neutral-500 hover:bg-primary/10 hover:text-primary rounded-lg transition-all duration-200;
+            }
+            .sidebar-link.active {
+                @apply bg-primary/10 text-primary font-medium;
+            }
+        }
+    </style>
+</head>
+<body class="font-inter bg-neutral-100 min-h-screen flex">
+    <!-- 左侧可伸缩导航栏 -->
+    <aside id="sidebar" class="fixed top-0 left-0 bg-white shadow-lg w-64 h-screen transition-all duration-300 ease-in-out z-30 border-r border-neutral-200">
+        <div class="flex items-center justify-between p-4 border-b border-neutral-200">
+            <h2 class="font-bold text-primary text-xl">Travel Guide</h2>
+            <button id="toggle-sidebar" class="p-2 rounded-md hover:bg-neutral-100 transition-colors">
+                <i class="fa fa-bars text-neutral-500"></i>
+            </button>
+        </div>
+
+        <nav class="py-4 px-3">
+            <div class="space-y-1">
+                <a href="/" class="sidebar-link">
+                    <i class="fa fa-home w-5 text-center"></i>
+                    <span class="sidebar-text">Home</span>
+                </a>
+                <a href="/weather" class="sidebar-link">
+                    <i class="fa fa-cloud w-5 text-center"></i>
+                    <span class="sidebar-text">Weather</span>
+                </a>
+                <a href="/pollution" class="sidebar-link active">
+                    <i class="fa fa-leaf w-5 text-center"></i>
+                    <span class="sidebar-text">Air Quality</span>
+                </a>
+            </div>
+
+            <div class="mt-8 pt-4 border-t border-neutral-200">
+                <div class="space-y-1">
+                    <a href="#" class="sidebar-link">
+                        <i class="fa fa-cog w-5 text-center"></i>
+                        <span class="sidebar-text">Preferences</span>
+                    </a>
+                    <a href="#" class="sidebar-link">
+                        <i class="fa fa-info-circle w-5 text-center"></i>
+                        <span class="sidebar-text">About</span>
+                    </a>
+                </div>
+            </div>
+        </nav>
+    </aside>
+
+    <!-- 主内容区容器 -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <!-- 顶部导航栏 -->
+        <header class="gradient-bg text-white shadow-lg z-20">
+            <div class="container mx-auto px-4 py-6 md:py-8">
+                <div class="flex flex-col md:flex-row justify-between items-center">
+                    <div>
+                        <h1 class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold tracking-tight">
+                            Air Quality Travel Guide
+                        </h1>
+                        <p class="text-white/80 mt-1" id="guide-date-range">
+                            Nottingham Region • Loading...
+                        </p>
+                    </div>
+                    <div class="mt-4 md:mt-0 flex items-center space-x-2">
+                        <i class="fa fa-map-marker text-xl"></i>
+                        <span class="font-medium">Nottingham, United Kingdom</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 内容滚动区域 -->
+        <div class="flex-1 overflow-y-auto">
+            <!-- 加载状态 -->
+            <div id="loading" class="container mx-auto px-4 py-16 text-center">
+                <i class="fa fa-spinner fa-spin text-4xl text-primary mb-4"></i>
+                <p class="text-neutral-500 text-lg">Loading air quality data...</p>
+            </div>
+
+            <!-- 错误状态 -->
+            <div id="error" class="container mx-auto px-4 py-16 text-center hidden">
+                <i class="fa fa-exclamation-circle text-4xl text-danger mb-4"></i>
+                <p class="text-neutral-500 text-lg" id="error-message">Failed to load data</p>
+            </div>
+
+            <!-- 主要内容区（初始隐藏） -->
+            <main class="container mx-auto px-4 py-8 md:py-12 hidden" id="contentContainer">
+                <!-- 总体摘要卡片 -->
+                <section class="mb-12">
+                    <div class="card-gradient rounded-2xl shadow-card p-6 md:p-8 transition-all duration-300 hover:shadow-card-hover">
+                        <h2 class="text-[clamp(1.2rem,2vw,1.5rem)] font-bold text-neutral-700 mb-6 flex items-center">
+                            <i class="fa fa-bar-chart text-primary mr-3"></i>
+                            <span class="text-gradient">Overall Summary</span>
+                        </h2>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <!-- 污染趋势 -->
+                            <div class="bg-white/70 rounded-xl p-5 border border-neutral-200">
+                                <h3 class="font-semibold text-neutral-600 mb-3 flex items-center">
+                                    <i class="fa fa-line-chart text-secondary mr-2"></i>
+                                    Pollution Trend
+                                </h3>
+                                <p class="text-neutral-500 text-sm md:text-base" id="pollution-trend"></p>
+                            </div>
+
+                            <!-- 核心提醒 -->
+                            <div class="bg-white/70 rounded-xl p-5 border border-neutral-200">
+                                <h3 class="font-semibold text-neutral-600 mb-3 flex items-center">
+                                    <i class="fa fa-exclamation-circle text-warning mr-2"></i>
+                                    Key Reminders
+                                </h3>
+                                <p class="text-neutral-500 text-sm md:text-base" id="key-reminders"></p>
+                            </div>
+
+                            <!-- 气态污染物状态 -->
+                            <div class="bg-white/70 rounded-xl p-5 border border-neutral-200">
+                                <h3 class="font-semibold text-neutral-600 mb-3 flex items-center">
+                                    <i class="fa fa-cloud text-accent mr-2"></i>
+                                    Gaseous Pollutants
+                                </h3>
+                                <p class="text-neutral-500 text-sm md:text-base" id="gaseous-status"></p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 污染物浓度图表 -->
+                <section class="mb-12">
+                    <div class="card-gradient rounded-2xl shadow-card p-6 md:p-8 transition-all duration-300 hover:shadow-card-hover">
+                        <h2 class="text-[clamp(1.2rem,2vw,1.5rem)] font-bold text-neutral-700 mb-6 flex items-center">
+                            <i class="fa fa-area-chart text-primary mr-3"></i>
+                            <span class="text-gradient">Pollutant Concentration Trend</span>
+                        </h2>
+
+                        <div class="bg-white/70 rounded-xl p-4 md:p-6 border border-neutral-200">
+                            <canvas id="pollutantChart" height="300"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 时间点详情卡片 -->
+                <section class="mb-8">
+                    <h2 class="text-[clamp(1.2rem,2vw,1.5rem)] font-bold text-neutral-700 mb-6 flex items-center">
+                        <i class="fa fa-clock-o text-primary mr-3"></i>
+                        <span class="text-gradient">Hourly Details</span>
+                    </h2>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="time-points-container">
+                        <!-- 时间点卡片会通过JS动态生成 -->
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- 页脚 -->
+        <footer class="bg-neutral-700 text-white py-8">
+            <div class="container mx-auto px-4">
+                <div class="flex flex-col md:flex-row justify-between items-center">
+                    <div class="mb-4 md:mb-0">
+                        <p class="text-white/70 text-sm">
+                            © 2025 Air Quality Travel Guide | Data Source: CAMS & Aurora Model
+                        </p>
+                    </div>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-white/70 hover:text-white transition-colors">
+                            <i class="fa fa-info-circle"></i>
+                        </a>
+                        <a href="#" class="text-white/70 hover:text-white transition-colors">
+                            <i class="fa fa-refresh"></i>
+                        </a>
+                        <a href="#" class="text-white/70 hover:text-white transition-colors">
+                            <i class="fa fa-download"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+    // 侧边栏伸缩功能
+    document.addEventListener('DOMContentLoaded', function() {
+        const sidebar = document.getElementById('sidebar');
+        const toggleBtn = document.getElementById('toggle-sidebar');
+        const sidebarTexts = document.querySelectorAll('.sidebar-text');
+
+        toggleBtn.addEventListener('click', function() {
+            sidebar.classList.toggle('w-64');
+            sidebar.classList.toggle('w-20');
+
+            // 切换文字显示
+            sidebarTexts.forEach(text => {
+                text.classList.toggle('hidden');
+            });
+
+            // 切换按钮图标
+            const icon = toggleBtn.querySelector('i');
+            if (sidebar.classList.contains('w-20')) {
+                icon.classList.remove('fa-bars');
+                icon.classList.add('fa-expand');
+            } else {
+                icon.classList.remove('fa-expand');
+                icon.classList.add('fa-bars');
+            }
+        });
+    });
+
+    // 获取数据并渲染页面
+    async function loadAndRenderData() {
+        try {
+            // 调用后端接口获取解析后的数据
+            const response = await fetch("/api/pollution-data");
+            const data = await response.json();
+
+            if (!data.success) {
+                // 显示错误信息
+                document.getElementById("loading").classList.add("hidden");
+                document.getElementById("error").classList.remove("hidden");
+                document.getElementById("error-message").textContent = data.message;
+                return;
+            }
+
+            // 隐藏加载状态，显示内容
+            document.getElementById("loading").classList.add("hidden");
+            document.getElementById("contentContainer").classList.remove("hidden");
+
+            // 1. 更新日期范围
+            document.getElementById("guide-date-range").textContent = `Nottingham Region`;
+
+            // 2. 更新总体摘要
+            document.getElementById("pollution-trend").textContent = data.summary.trend;
+            document.getElementById("key-reminders").textContent = data.summary.reminders;
+            document.getElementById("gaseous-status").textContent = data.summary.gaseous_status;
+
+            // 3. 渲染污染物趋势图表
+            await renderPollutantChart();
+
+            // 4. 渲染时间点详情卡片
+            renderTimePointCards(data.time_points);
+
+        } catch (err) {
+            document.getElementById("loading").classList.add("hidden");
+            document.getElementById("error").classList.remove("hidden");
+            document.getElementById("error-message").textContent = `Network error: ${err.message}`;
+        }
+    }
+
+    // 渲染污染物趋势图表
+    async function renderPollutantChart() {
+        try {
+            // 从新接口获取统计数据
+            const response = await fetch("/api/pollution-chart-data");
+            const chartData = await response.json();
+
+            if (!chartData.success) {
+                console.error("Chart data error:", chartData.message);
+                return;
+            }
+
+            const timePoints = chartData.data;
+            if (!timePoints || timePoints.length === 0) {
+                console.error("No chart data available");
+                return;
+            }
+
+            // 图表渲染逻辑
+            const ctx = document.getElementById("pollutantChart").getContext("2d");
+            const labels = timePoints.map(point => point.time.replace(" UTC", ""));
+            const pm25Data = timePoints.map(point => point.pm25);
+            const pm10Data = timePoints.map(point => point.pm10);
+
+            // 浓度等级参考线
+            const pm25Levels = {
+                excellent: 35,
+                good: 75,
+                lightlyPolluted: 115,
+                moderatelyPolluted: 150
+            };
+            const pm10Levels = {
+                excellent: 50,
+                good: 150,
+                lightlyPolluted: 250,
+                moderatelyPolluted: 350
+            };
+
+            new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels: labels,
+                    datasets: [
+                        // PM2.5 数据线
+                        {
+                            label: "PM2.5 (μg/m³)",
+                            data: pm25Data,
+                            borderColor: "#165DFF",
+                            backgroundColor: "rgba(22, 93, 255, 0.1)",
+                            borderWidth: 3,
+                            pointBackgroundColor: "#165DFF",
+                            pointBorderColor: "#fff",
+                            pointHoverBackgroundColor: "#fff",
+                            pointHoverBorderColor: "#165DFF",
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            tension: 0.3,
+                            fill: true
+                        },
+                        // PM10 数据线
+                        {
+                            label: "PM10 (μg/m³)",
+                            data: pm10Data,
+                            borderColor: "#722ED1",
+                            backgroundColor: "rgba(114, 46, 209, 0.1)",
+                            borderWidth: 3,
+                            pointBackgroundColor: "#722ED1",
+                            pointBorderColor: "#fff",
+                            pointHoverBackgroundColor: "#fff",
+                            pointHoverBorderColor: "#722ED1",
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            tension: 0.3,
+                            fill: true
+                        },
+                        // PM2.5 优良分界线
+                        {
+                            label: "PM2.5 Good (75 μg/m³)",
+                            data: Array(labels.length).fill(pm25Levels.good),
+                            borderColor: "#FF7D00",
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            fill: false,
+                            tension: 0,
+                            order: 0
+                        },
+                        // PM10 优良分界线
+                        {
+                            label: "PM10 Good (150 μg/m³)",
+                            data: Array(labels.length).fill(pm10Levels.good),
+                            borderColor: "#F53F3F",
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            fill: false,
+                            tension: 0,
+                            order: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: "top",
+                            labels: {
+                                font: { size: 12, family: "Inter" },
+                                padding: 20,
+                                usePointStyle: true,
+                                pointStyle: "circle"
+                            }
+                        },
+                        tooltip: {
+                            mode: "index",
+                            intersect: false,
+                            backgroundColor: "rgba(255, 255, 255, 0.95)",
+                            titleColor: "#1D2129",
+                            bodyColor: "#4E5969",
+                            borderColor: "#E5E6EB",
+                            borderWidth: 1,
+                            padding: 12,
+                            boxPadding: 6,
+                            usePointStyle: true,
+                            callbacks: {
+                                afterBody: function(context) {
+                                    const pm25Value = context[0].raw;
+                                    const pm10Value = context[1].raw;
+
+                                    // PM2.5等级判断
+                                    let pm25Level = "";
+                                    if (pm25Value < pm25Levels.excellent) pm25Level = "Excellent";
+                                    else if (pm25Value < pm25Levels.good) pm25Level = "Good";
+                                    else if (pm25Value < pm25Levels.lightlyPolluted) pm25Level = "Lightly Polluted";
+                                    else if (pm25Value < pm25Levels.moderatelyPolluted) pm25Level = "Moderately Polluted";
+                                    else pm25Level = "Heavily Polluted";
+
+                                    // PM10等级判断
+                                    let pm10Level = "";
+                                    if (pm10Value < pm10Levels.excellent) pm10Level = "Excellent";
+                                    else if (pm10Value < pm10Levels.good) pm10Level = "Good";
+                                    else if (pm10Value < pm10Levels.lightlyPolluted) pm10Level = "Lightly Polluted";
+                                    else if (pm10Value < pm10Levels.moderatelyPolluted) pm10Level = "Moderately Polluted";
+                                    else pm10Level = "Heavily Polluted";
+
+                                    return [
+                                        `PM2.5 Level: ${pm25Level}`,
+                                        `PM10 Level: ${pm10Level}`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false,
+                                drawBorder: false
+                            },
+                            ticks: {
+                                font: { size: 11, family: "Inter" },
+                                color: "#86909C",
+                                padding: 10
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: "#F2F3F5",
+                                drawBorder: false
+                            },
+                            ticks: {
+                                font: { size: 11, family: "Inter" },
+                                color: "#86909C",
+                                padding: 10,
+                                callback: function(value) {
+                                    return value + " μg/m³";
+                                }
+                            },
+                            suggestedMax: Math.max(...pm25Data, ...pm10Data) * 1.1
+                        }
+                    },
+                    interaction: {
+                        mode: "nearest",
+                        axis: "x",
+                        intersect: false
+                    },
+                    animations: {
+                        tension: {
+                            duration: 1000,
+                            easing: "linear"
+                        }
+                    }
+                }
+            });
+        } catch (err) {
+            console.error("Error rendering chart:", err);
+        }
+    }
+
+    // 渲染时间点详情卡片
+    function renderTimePointCards(timePoints) {
+        const container = document.getElementById("time-points-container");
+        container.innerHTML = "";
+
+        timePoints.forEach(point => {
+            const card = document.createElement("div");
+            card.className = "card-gradient rounded-2xl shadow-card p-6 transition-all duration-300 hover:shadow-card-hover";
+
+            // 格式化时间显示（拆分日期和小时）
+            const timeParts = point.time.split(" ");
+            const date = timeParts[0];
+            const hour = timeParts[1];
+
+            // 获取浓度等级颜色
+            const levelColor = getConcentrationColor(point.concentration_level);
+
+            card.innerHTML = `
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <span class="text-sm text-neutral-400">Time Point ${point.index}</span>
+                        <h3 class="text-lg font-bold text-neutral-700 mt-1">${date}</h3>
+                        <p class="text-neutral-500">${hour} UTC</p>
+                    </div>
+                    <span class="pollutant-badge ${levelColor}">
+                        ${point.concentration_level}
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 mb-5">
+                    <!-- PM2.5 卡片 -->
+                    <div class="bg-white/70 rounded-lg p-4 border border-neutral-200">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm text-neutral-500">PM2.5</span>
+                            <i class="fa fa-circle text-xs text-primary"></i>
+                        </div>
+                        <div class="flex items-end justify-between">
+                            <span class="text-2xl font-bold text-neutral-700">${point.pm25.toFixed(2)}</span>
+                            <span class="text-sm text-neutral-500 mb-1">μg/m³</span>
+                        </div>
+                    </div>
+
+                    <!-- PM10 卡片 -->
+                    <div class="bg-white/70 rounded-lg p-4 border border-neutral-200">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm text-neutral-500">PM10</span>
+                            <i class="fa fa-circle text-xs text-accent"></i>
+                        </div>
+                        <div class="flex items-end justify-between">
+                            <span class="text-2xl font-bold text-neutral-700">${point.pm10.toFixed(2)}</span>
+                            <span class="text-sm text-neutral-500 mb-1">μg/m³</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 主要污染物 -->
+                <div class="bg-white/70 rounded-lg p-4 border border-neutral-200 mb-5">
+                    <h4 class="text-sm font-semibold text-neutral-600 mb-2 flex items-center">
+                        <i class="fa fa-exclamation-triangle text-warning mr-2"></i>
+                        Major Pollutant
+                    </h4>
+                    <p class="text-neutral-700">${point.major_pollutant}</p>
+                </div>
+
+                <!-- 气态污染物亮点 -->
+                <div class="bg-white/70 rounded-lg p-4 border border-neutral-200 mb-5">
+                    <h4 class="text-sm font-semibold text-neutral-600 mb-2 flex items-center">
+                        <i class="fa fa-cloud text-secondary mr-2"></i>
+                        Gaseous Pollutant Highlights
+                    </h4>
+                    <p class="text-neutral-700">${point.gaseous_highlights}</p>
+                </div>
+
+                <!-- 出行建议和防护措施 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white/70 rounded-lg p-4 border border-neutral-200">
+                        <h4 class="text-sm font-semibold text-neutral-600 mb-2 flex items-center">
+                            <i class="fa fa-map-signs text-primary mr-2"></i>
+                            Travel Advice
+                        </h4>
+                        <p class="text-neutral-700 text-sm">${point.travel_advice}</p>
+                    </div>
+                    <div class="bg-white/70 rounded-lg p-4 border border-neutral-200">
+                        <h4 class="text-sm font-semibold text-neutral-600 mb-2 flex items-center">
+                            <i class="fa fa-shield text-accent mr-2"></i>
+                            Protection Measures
+                        </h4>
+                        <p class="text-neutral-700 text-sm">${point.protection_measures}</p>
+                    </div>
+                </div>
+            `;
+
+            container.appendChild(card);
+        });
+    }
+
+    // 辅助函数：根据浓度等级获取颜色
+    function getConcentrationColor(level) {
+        switch (level.toLowerCase()) {
+            case 'excellent': return 'bg-success text-white';
+            case 'good': return 'bg-secondary text-white';
+            case 'lightly polluted': return 'bg-warning text-white';
+            case 'moderately polluted': return 'bg-orange-500 text-white';
+            case 'heavily polluted': return 'bg-danger text-white';
+            default: return 'bg-neutral-400 text-white';
+        }
+    }
+
+    // 页面加载完成后自动加载数据
+    window.onload = loadAndRenderData;
+    </script>
+</body>
+</html>
