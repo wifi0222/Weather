@@ -67,29 +67,126 @@
                 @apply bg-primary/10 text-primary font-medium;
             }
             .radar-panel {
-                @apply lg:w-96 w-full lg:fixed lg:top-24 lg:right-4 z-20 bg-white rounded-xl shadow-lg overflow-hidden;
+                @apply w-full bg-white rounded-xl shadow-lg overflow-hidden;
             }
             .radar-image-container {
                 @apply relative overflow-hidden rounded-lg bg-neutral-100 transition-all duration-300 w-full;
-                /* 移除固定的aspect-ratio，让容器自适应内容 */
+                /* 自适应高度，基于图片比例 */
+                padding-top: 56.25%; /* 16:9比例 */
             }
-            #radar-image, #modal-radar-image {
-                @apply w-full h-full object-cover;
+            #radar-image {
+                @apply absolute top-0 left-0 w-full h-full object-contain; /* 改为contain避免裁剪 */
+                transform-origin: center center; /* 从中心缩放 */
             }
             .radar-controls {
                 @apply absolute top-2 right-2 flex gap-1 z-10;
             }
+            .radar-player-controls {
+                @apply absolute bottom-2 left-0 right-0 flex justify-center gap-2 z-10;
+            }
             .radar-control-btn {
                 @apply w-8 h-8 flex items-center justify-center bg-black/50 text-white rounded-full backdrop-blur-sm hover:bg-black/70 transition-colors cursor-pointer;
             }
-            .radar-modal {
-                @apply fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 hidden;
+            .radar-player-btn {
+                @apply w-10 h-10 flex items-center justify-center bg-primary/80 text-white rounded-full backdrop-blur-sm hover:bg-primary transition-colors cursor-pointer;
             }
-            .radar-modal-content {
-                @apply relative max-w-4xl max-h-[90vh] w-full;
+            .radar-progress {
+                @apply absolute bottom-12 left-0 right-0 mx-auto w-3/4 h-2 bg-black/30 rounded-full z-10;
             }
-            .radar-modal-image {
-                @apply max-h-[80vh] w-auto h-auto object-contain mx-auto;
+            .radar-progress-bar {
+                @apply h-full bg-primary rounded-full transition-all duration-200;
+            }
+        }
+
+         /* 添加下面的响应式样式 */
+        @media (max-width: 1023px) {
+            #sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: auto;
+                z-index: 40;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 0.5rem 1rem;
+                border-bottom: 1px solid #e5e6eb;
+                background-color: white;
+                height: 4rem;
+                overflow: hidden;
+            }
+
+            #sidebar > div:first-child {
+                border: none;
+                padding: 0;
+            }
+
+            #sidebar nav {
+                padding: 0;
+                display: flex;
+                align-items: center;
+            }
+
+            #sidebar nav > div {
+                margin-top: 0;
+                padding-top: 0;
+                border: none;
+                display: flex;
+                align-items: center;
+            }
+
+            #sidebar .space-y-1 {
+                margin: 0;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+
+            .sidebar-link {
+                padding: 0.5rem 0.75rem;
+                border-radius: 0.375rem;
+            }
+
+            .sidebar-text {
+                display: none !important;
+            }
+
+            h3.px-4 {
+                display: none;
+            }
+
+            .flex-1.flex.flex-col.overflow-hidden {
+                margin-left: 0 !important;
+                margin-top: 4rem;
+            }
+
+            header.gradient-bg {
+                margin-top: 0 !important;
+            }
+
+            /* 雷达图移动端优化 */
+            .radar-image-container {
+                padding-top: 75%; /* 在移动端使用更适合的比例 */
+            }
+
+            #radar-image {
+                touch-action: none; /* 禁用浏览器默认的触摸行为 */
+            }
+
+            .radar-control-btn {
+                width: 36px;
+                height: 36px;
+                font-size: 16px;
+            }
+
+            .radar-player-btn {
+                width: 40px;
+                height: 40px;
+            }
+
+            .radar-progress {
+                width: 80%;
             }
         }
     </style>
@@ -136,43 +233,8 @@
         </nav>
     </aside>
 
-    <!-- 雷达图片面板 -->
-    <div id="radar-panel" class="radar-panel hidden lg:block">
-        <div class="bg-primary text-white p-4">
-            <h3 class="font-bold flex items-center">
-                <i class="fa fa-satellite mr-2"></i>
-                Weather Radar
-            </h3>
-        </div>
-        <div class="p-4">
-            <!-- 雷达图片容器（带缩放控制） -->
-            <div class="radar-image-container">
-                <div class="radar-controls">
-                    <button id="zoom-out" class="radar-control-btn" title="Zoom Out">
-                        <i class="fa fa-search-minus"></i>
-                    </button>
-                    <button id="zoom-in" class="radar-control-btn" title="Zoom In">
-                        <i class="fa fa-search-plus"></i>
-                    </button>
-                    <button id="reset-zoom" class="radar-control-btn" title="Reset Zoom">
-                        <i class="fa fa-refresh"></i>
-                    </button>
-                    <!-- 移除了全屏按钮 -->
-                </div>
-                <img id="radar-image" src="" alt="Weather Radar" class="cursor-move" />
-            </div>
-
-            <div class="mt-4 text-center text-sm text-neutral-500">
-                <p id="radar-timestamp">Loading radar data...</p>
-                <p id="zoom-level" class="mt-1 text-xs">Zoom: 100%</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- 移除了雷达图片模态框 -->
-
     <!-- 主内容区 -->
-    <div class="flex-1 flex flex-col overflow-hidden lg:pr-88">
+    <div class="flex-1 flex flex-col overflow-hidden">
         <!-- 顶部导航栏 -->
         <header class="gradient-bg text-white shadow-lg z-20">
             <div class="container mx-auto px-4 py-6 md:py-8">
@@ -248,6 +310,61 @@
                     </div>
                 </section>
 
+                <!-- 雷达图片面板 - 移到Overall Summary下方 -->
+                <section class="mb-12">
+                    <div class="card-gradient rounded-2xl shadow-card p-6 md:p-8 transition-all duration-300 hover:shadow-card-hover">
+                        <h2 class="text-[clamp(1.2rem,2vw,1.5rem)] font-bold text-neutral-700 mb-6 flex items-center">
+                            <i class="fa fa-satellite text-primary mr-3"></i>
+                            <span class="text-gradient">Weather Radar</span>
+                        </h2>
+
+                        <div id="radar-panel" class="radar-panel">
+                            <div class="p-4">
+                                <!-- 雷达图片容器（带缩放控制） -->
+                                <div class="radar-image-container">
+                                    <div class="radar-controls">
+                                        <button id="zoom-out" class="radar-control-btn" title="Zoom Out">
+                                            <i class="fa fa-search-minus"></i>
+                                        </button>
+                                        <button id="zoom-in" class="radar-control-btn" title="Zoom In">
+                                            <i class="fa fa-search-plus"></i>
+                                        </button>
+                                        <button id="reset-zoom" class="radar-control-btn" title="Reset Zoom">
+                                            <i class="fa fa-refresh"></i>
+                                        </button>
+                                    </div>
+
+                                    <!-- 播放进度条 -->
+                                    <div class="radar-progress">
+                                        <div id="radar-progress-bar" class="radar-progress-bar" style="width: 0%"></div>
+                                    </div>
+
+                                    <!-- 播放器控制按钮 -->
+                                    <div class="radar-player-controls">
+                                        <button id="play-prev" class="radar-player-btn" title="Previous">
+                                            <i class="fa fa-step-backward"></i>
+                                        </button>
+                                        <button id="play-pause" class="radar-player-btn" title="Play/Pause">
+                                            <i id="play-icon" class="fa fa-play"></i>
+                                        </button>
+                                        <button id="play-next" class="radar-player-btn" title="Next">
+                                            <i class="fa fa-step-forward"></i>
+                                        </button>
+                                    </div>
+
+                                    <img id="radar-image" src="" alt="Weather Radar" class="cursor-move" />
+                                </div>
+
+                                <div class="mt-4 text-center text-sm text-neutral-500">
+
+                                    <p id="radar-status" class="text-xs mt-1">Loading...</p>
+                                    <p id="zoom-level" class="mt-1 text-xs">Zoom: 100%</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
                 <!-- 温度趋势图表 -->
                 <section class="mb-12">
                     <div class="card-gradient rounded-2xl shadow-card p-6 md:p-8 transition-all duration-300 hover:shadow-card-hover">
@@ -302,10 +419,17 @@
     </div>
 
     <script>
-    // 雷达图片配置变量（可修改此变量来更换图片）
-    const RADAR_IMAGE_CONFIG = {
-        imageUrl: "/static/Europe.gif",
-        timestamp: "Updated: " + new Date().toLocaleString()
+    // 雷达播放器配置
+    const RADAR_PLAYER_CONFIG = {
+        playSpeed: 500, // 每张图片播放时间（毫秒）
+        isPlaying: false,
+        currentIndex: 0,
+        radarImages: [],
+        lastModified: '',
+        pageUpdateTime: '',
+        playInterval: null,
+        progressBar: null,
+        statusElement: null
     };
 
     // 缩放控制变量
@@ -324,8 +448,12 @@
         const toggleBtn = document.getElementById('toggle-sidebar');
         const sidebarTexts = document.querySelectorAll('.sidebar-text');
 
-        // 加载雷达图片
-        loadRadarImage();
+        // 初始化雷达播放器元素
+        RADAR_PLAYER_CONFIG.progressBar = document.getElementById('radar-progress-bar');
+        RADAR_PLAYER_CONFIG.statusElement = document.getElementById('radar-status');
+
+        // 加载雷达数据
+        loadRadarData();
 
         // 初始化缩放控制事件
         initZoomControls();
@@ -333,45 +461,210 @@
         // 初始化拖动控制事件
         initDragControls();
 
+        // 初始化播放器控制事件
+        initPlayerControls();
+
+        // 只在桌面端执行侧边栏折叠逻辑
         toggleBtn.addEventListener('click', function() {
-            sidebar.classList.toggle('w-64');
-            sidebar.classList.toggle('w-20');
+            // 移动端不切换宽度
+            if (window.innerWidth > 1023) {
+                sidebar.classList.toggle('w-64');
+                sidebar.classList.toggle('w-20');
 
-            // 切换文字显示
-            sidebarTexts.forEach(text => {
-                text.classList.toggle('hidden');
-            });
+                // 切换文字显示
+                sidebarTexts.forEach(text => {
+                    text.classList.toggle('hidden');
+                });
 
-            // 切换按钮图标
-            const icon = toggleBtn.querySelector('i');
-            if (sidebar.classList.contains('w-20')) {
-                icon.classList.remove('fa-bars');
-                icon.classList.add('fa-expand');
+                // 切换按钮图标
+                const icon = toggleBtn.querySelector('i');
+                if (sidebar.classList.contains('w-20')) {
+                    icon.classList.remove('fa-bars');
+                    icon.classList.add('fa-expand');
+                } else {
+                    icon.classList.remove('fa-expand');
+                    icon.classList.add('fa-bars');
+                }
             } else {
-                icon.classList.remove('fa-expand');
-                icon.classList.add('fa-bars');
+                // 移动端切换菜单展开/收起
+                sidebar.classList.toggle('h-48');
+                sidebar.classList.toggle('h-16');
+
+                // 显示/隐藏文字
+                sidebarTexts.forEach(text => {
+                    text.classList.toggle('hidden');
+                });
             }
         });
     });
 
+    // 加载雷达数据
+    async function loadRadarData() {
+        try {
+            const response = await fetch('/api/radar-data');
+            const data = await response.json();
+
+            if (data.success && data.images.length > 0) {
+                RADAR_PLAYER_CONFIG.radarImages = data.images;
+                RADAR_PLAYER_CONFIG.lastModified = data.last_modified;
+                RADAR_PLAYER_CONFIG.pageUpdateTime = data.page_update_time;
+
+                // 显示第一张图片
+                if (data.images.length > 0) {
+                    loadRadarImage(data.images[0].url, data.images[0].datetime);
+                    updatePlayerStatus();
+                }
+
+                // 使用page_update_time显示网页爬取的更新时间
+                const updateTime = data.page_update_time || data.last_modified || 'Unknown';
+                document.getElementById('radar-status').textContent =
+                    `${data.images.length}images | Last Updated: ${updateTime}`;
+            } else {
+                document.getElementById('radar-timestamp').textContent = "雷达数据加载失败";
+                document.getElementById('radar-status').textContent = "无法获取雷达数据";
+                // 使用默认图片
+                loadRadarImage("/static/Europe.gif", "Updated: " + new Date().toLocaleString());
+            }
+        } catch (error) {
+            console.error('加载雷达数据失败:', error);
+            document.getElementById('radar-timestamp').textContent = "雷达数据加载失败";
+            document.getElementById('radar-status').textContent = "网络错误";
+            // 使用默认图片
+            loadRadarImage("/static/Europe.gif", "Updated: " + new Date().toLocaleString());
+        }
+    }
+
+    // 更新播放器状态显示
+    function updatePlayerStatus() {
+        if (RADAR_PLAYER_CONFIG.radarImages.length === 0) return;
+
+        const statusText = `${RADAR_PLAYER_CONFIG.currentIndex + 1}/${RADAR_PLAYER_CONFIG.radarImages.length}`;
+
+        // 使用pageUpdateTime显示网页爬取的更新时间
+        const updateTime = RADAR_PLAYER_CONFIG.pageUpdateTime || RADAR_PLAYER_CONFIG.lastModified || 'Unknown';
+        document.getElementById('radar-status').textContent =
+            `${statusText} | Last Updated: ${updateTime}`;
+    }
+
     // 加载雷达图片
-    function loadRadarImage() {
+    function loadRadarImage(url, timestamp) {
         const radarImage = document.getElementById('radar-image');
         const radarTimestamp = document.getElementById('radar-timestamp');
 
         // 设置图片路径
-        radarImage.src = RADAR_IMAGE_CONFIG.imageUrl;
+        radarImage.src = url;
 
         // 设置加载状态
         radarImage.onload = function() {
-            radarTimestamp.textContent = RADAR_IMAGE_CONFIG.timestamp;
+            radarTimestamp.textContent = timestamp;
             updateZoomLevelDisplay();
+            // 确保图片完全显示，不裁剪
+            radarImage.style.transform = `scale(${currentZoom}) translate(${translateX}px, ${translateY}px)`;
         };
 
         radarImage.onerror = function() {
             radarImage.src = "https://via.placeholder.com/800x450?text=Radar+Image+Unavailable";
             radarTimestamp.textContent = "Failed to load radar image";
         };
+    }
+
+    // 初始化播放器控制
+    function initPlayerControls() {
+        const playPauseBtn = document.getElementById('play-pause');
+        const playPrevBtn = document.getElementById('play-prev');
+        const playNextBtn = document.getElementById('play-next');
+        const playIcon = document.getElementById('play-icon');
+
+        // 播放/暂停
+        playPauseBtn.addEventListener('click', function() {
+            if (RADAR_PLAYER_CONFIG.isPlaying) {
+                pausePlayback();
+                playIcon.classList.remove('fa-pause');
+                playIcon.classList.add('fa-play');
+            } else {
+                startPlayback();
+                playIcon.classList.remove('fa-play');
+                playIcon.classList.add('fa-pause');
+            }
+        });
+
+        // 上一张
+        playPrevBtn.addEventListener('click', function() {
+            if (RADAR_PLAYER_CONFIG.radarImages.length === 0) return;
+
+            pausePlayback();
+            playIcon.classList.remove('fa-pause');
+            playIcon.classList.add('fa-play');
+
+            RADAR_PLAYER_CONFIG.currentIndex =
+                (RADAR_PLAYER_CONFIG.currentIndex - 1 + RADAR_PLAYER_CONFIG.radarImages.length) %
+                RADAR_PLAYER_CONFIG.radarImages.length;
+
+            const currentImage = RADAR_PLAYER_CONFIG.radarImages[RADAR_PLAYER_CONFIG.currentIndex];
+            loadRadarImage(currentImage.url, currentImage.datetime);
+            updateProgressBar();
+            updatePlayerStatus();
+        });
+
+        // 下一张
+        playNextBtn.addEventListener('click', function() {
+            if (RADAR_PLAYER_CONFIG.radarImages.length === 0) return;
+
+            pausePlayback();
+            playIcon.classList.remove('fa-pause');
+            playIcon.classList.add('fa-play');
+
+            RADAR_PLAYER_CONFIG.currentIndex =
+                (RADAR_PLAYER_CONFIG.currentIndex + 1) % RADAR_PLAYER_CONFIG.radarImages.length;
+
+            const currentImage = RADAR_PLAYER_CONFIG.radarImages[RADAR_PLAYER_CONFIG.currentIndex];
+            loadRadarImage(currentImage.url, currentImage.datetime);
+            updateProgressBar();
+            updatePlayerStatus();
+        });
+    }
+
+    // 开始播放
+    function startPlayback() {
+        if (RADAR_PLAYER_CONFIG.radarImages.length === 0) return;
+
+        RADAR_PLAYER_CONFIG.isPlaying = true;
+
+        // 设置播放定时器
+        RADAR_PLAYER_CONFIG.playInterval = setInterval(function() {
+            // 切换到下一张图片
+            RADAR_PLAYER_CONFIG.currentIndex =
+                (RADAR_PLAYER_CONFIG.currentIndex + 1) % RADAR_PLAYER_CONFIG.radarImages.length;
+
+            const currentImage = RADAR_PLAYER_CONFIG.radarImages[RADAR_PLAYER_CONFIG.currentIndex];
+            loadRadarImage(currentImage.url, currentImage.datetime);
+            updateProgressBar();
+            updatePlayerStatus();
+
+            // 如果回到第一张，停止播放（循环播放可移除此逻辑）
+            if (RADAR_PLAYER_CONFIG.currentIndex === 0) {
+                pausePlayback();
+                document.getElementById('play-icon').classList.remove('fa-pause');
+                document.getElementById('play-icon').classList.add('fa-play');
+            }
+        }, RADAR_PLAYER_CONFIG.playSpeed);
+    }
+
+    // 暂停播放
+    function pausePlayback() {
+        RADAR_PLAYER_CONFIG.isPlaying = false;
+        if (RADAR_PLAYER_CONFIG.playInterval) {
+            clearInterval(RADAR_PLAYER_CONFIG.playInterval);
+            RADAR_PLAYER_CONFIG.playInterval = null;
+        }
+    }
+
+    // 更新进度条
+    function updateProgressBar() {
+        if (RADAR_PLAYER_CONFIG.radarImages.length === 0) return;
+
+        const progress = (RADAR_PLAYER_CONFIG.currentIndex / RADAR_PLAYER_CONFIG.radarImages.length) * 100;
+        RADAR_PLAYER_CONFIG.progressBar.style.width = `${progress}%`;
     }
 
     // 初始化缩放控制
@@ -404,42 +697,124 @@
                 changeZoom(-zoomStep);
             }
         });
-    }
 
-    // 初始化拖动控制
-    function initDragControls() {
-        const radarImage = document.getElementById('radar-image');
+        // ===== 添加移动端双指缩放支持 =====
+        let initialDistance = 0;
+        let initialZoom = 1;
 
-        // 鼠标按下事件
-        radarImage.addEventListener('mousedown', (e) => {
-            // 只有在缩放级别大于1时才能拖动
-            if (currentZoom > 1) {
-                isDragging = true;
-                startX = e.clientX - translateX;
-                startY = e.clientY - translateY;
-                radarImage.style.cursor = 'grabbing';
+        radarImage.addEventListener('touchstart', function(e) {
+            // 检测双指触摸
+            if (e.touches.length === 2) {
+                // 计算初始距离
+                initialDistance = getDistance(e.touches[0], e.touches[1]);
+                initialZoom = currentZoom;
             }
         });
 
-        // 鼠标移动事件
-        document.addEventListener('mousemove', (e) => {
+        radarImage.addEventListener('touchmove', function(e) {
+            // 双指缩放
+            if (e.touches.length === 2 && initialDistance > 0) {
+                e.preventDefault();
+                const newDistance = getDistance(e.touches[0], e.touches[1]);
+                const scale = newDistance / initialDistance;
+                const newZoom = initialZoom * scale;
+
+                // 应用新的缩放级别（限制范围）
+                if (newZoom >= minZoom && newZoom <= maxZoom) {
+                    currentZoom = newZoom;
+                    updateImageTransform();
+                    updateZoomLevelDisplay();
+
+                    // 更新光标样式
+                    if (currentZoom > 1) {
+                        radarImage.style.cursor = 'grab';
+                    } else {
+                        radarImage.style.cursor = 'zoom-in';
+                    }
+                }
+            }
+        });
+    }
+
+    // 辅助函数：计算两点之间的距离
+    function getDistance(touch1, touch2) {
+        const dx = touch2.clientX - touch1.clientX;
+        const dy = touch2.clientY - touch1.clientY;
+        return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    // 初始化拖动控制（支持鼠标和触摸）
+    function initDragControls() {
+        const radarImage = document.getElementById('radar-image');
+        const container = radarImage.parentElement;
+
+        // 开始拖动（鼠标和触摸）
+        function startDrag(e) {
+            // 只有在缩放级别大于1时才能拖动
+            if (currentZoom <= 1) return;
+
+            isDragging = true;
+
+            // 获取起始位置（兼容鼠标和触摸）
+            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+
+            startX = clientX - translateX;
+            startY = clientY - translateY;
+
+            radarImage.style.cursor = 'grabbing';
+            document.body.style.userSelect = 'none'; // 防止文本选择
+        }
+
+        // 结束拖动（鼠标和触摸）
+        function endDrag() {
+            if (isDragging) {
+                isDragging = false;
+                radarImage.style.cursor = currentZoom > 1 ? 'grab' : 'zoom-in';
+                document.body.style.userSelect = ''; // 恢复文本选择
+            }
+        }
+
+        // 拖动中（鼠标和触摸）
+        function dragMove(e) {
             if (!isDragging) return;
-            translateX = e.clientX - startX;
-            translateY = e.clientY - startY;
+
+            e.preventDefault(); // 防止页面滚动
+
+            // 获取当前位置（兼容鼠标和触摸）
+            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+
+            // 计算新的平移位置
+            const newTranslateX = clientX - startX;
+            const newTranslateY = clientY - startY;
+
+            // 获取容器和图片尺寸
+            const containerRect = container.getBoundingClientRect();
+            const imageRect = radarImage.getBoundingClientRect();
+
+            // 限制拖动范围，确保图片不会拖出容器太多
+            const maxTranslateX = (imageRect.width * currentZoom - containerRect.width) / 2;
+            const maxTranslateY = (imageRect.height * currentZoom - containerRect.height) / 2;
+
+            // 应用边界限制
+            translateX = Math.max(-maxTranslateX, Math.min(maxTranslateX, newTranslateX));
+            translateY = Math.max(-maxTranslateY, Math.min(maxTranslateY, newTranslateY));
+
             updateImageTransform();
-        });
+        }
 
-        // 鼠标释放事件
-        document.addEventListener('mouseup', () => {
-            isDragging = false;
-            radarImage.style.cursor = currentZoom > 1 ? 'grab' : 'zoom-in';
-        });
+        // 鼠标事件
+        radarImage.addEventListener('mousedown', startDrag);
+        document.addEventListener('mousemove', dragMove);
+        document.addEventListener('mouseup', endDrag);
+        document.addEventListener('mouseleave', endDrag);
 
-        // 鼠标离开事件
-        document.addEventListener('mouseleave', () => {
-            isDragging = false;
-            radarImage.style.cursor = currentZoom > 1 ? 'grab' : 'zoom-in';
-        });
+        // 触摸事件
+        radarImage.addEventListener('touchstart', startDrag);
+        document.addEventListener('touchmove', dragMove, { passive: false });
+        document.addEventListener('touchend', endDrag);
+        document.addEventListener('touchcancel', endDrag);
     }
 
     // 改变缩放级别
@@ -477,10 +852,13 @@
         radarImage.style.cursor = 'zoom-in';
     }
 
-    // 更新图片变换（缩放+平移）
+    // 更新图片变换（缩放+平移）- 优化中心缩放
     function updateImageTransform() {
         const radarImage = document.getElementById('radar-image');
+        // 从中心缩放，避免偏移
         radarImage.style.transform = `scale(${currentZoom}) translate(${translateX}px, ${translateY}px)`;
+        // 确保图片居中显示
+        radarImage.style.transformOrigin = 'center center';
     }
 
     // 更新缩放级别显示
@@ -701,10 +1079,13 @@
         else return 'bg-danger text-white';
     }
 
+    // 定时刷新雷达数据
+    setInterval(loadRadarData, 5 * 60 * 1000); // 每5分钟刷新一次
+
     window.onload = function() {
         loadAndRenderData();
         // 确保雷达图片在页面加载完成后也能显示
-        loadRadarImage();
+        loadRadarData();
     };
     </script>
 </body>
