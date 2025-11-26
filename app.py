@@ -1,6 +1,13 @@
 from flask import Flask, render_template, jsonify
 import re
 from pathlib import Path
+import requests
+from bs4 import BeautifulSoup
+import json
+from datetime import datetime
+import time
+import threading
+from collections import deque
 
 app = Flask(__name__)
 
@@ -8,6 +15,16 @@ app = Flask(__name__)
 WEATHER_FILE_PATH = Path("Nottingham_Weather_Travel_Guide_complete.txt")
 TXT_FILE_PATH = Path("Nottingham_Region_Travel_Guide_Full_Pollutants.txt")
 STATISTICS_FILE_PATH = Path("Nottingham_Region_2025-11-16_to_2025-11-17_Air_Pollutant_Statistics.txt")
+
+# 雷达数据缓存
+radar_data_cache = {
+    'images': [],
+    'last_modified': '',
+    'page_update_time': '',
+    'last_fetch_time': 0
+}
+# 缓存刷新间隔（秒）
+CACHE_REFRESH_INTERVAL = 300
 
 
 # 天气数据解析函数
@@ -120,7 +137,8 @@ def parse_air_quality_txt(file_path):
 
         # 1. 解析日期范围
         date_range_match = re.search(
-            r'### Nottingham Region 2-Day Air Quality Travel Guide \((\d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2})\)', content)
+            r'### Nottingham Region 2-Day Air Quality Travel Guide \((\d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2})\)',
+            content)
         if date_range_match:
             data["date_range"] = date_range_match.group(1)
 
@@ -199,6 +217,122 @@ def parse_statistics_file(file_path):
         return {"success": False, "message": f"Statistics parse error: {str(e)}"}
 
 
+# 雷达数据爬取函数
+def fetch_radar_data():
+    """
+    从目标网站获取雷达图的更新时间和图片列表
+    """
+    # 主页面URL
+    main_url = "https://cdn.fmi.fi/demos/eumetnet-web-site-radar-animator/"
+    # 图片列表API URL
+    images_api_url = "https://cdn.fmi.fi/demos/eumetnet-web-site-radar-animator/list-images/"
+
+    # 添加请求头
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.5',
+        'Referer': 'https://www.fmi.fi/',
+    }
+
+    try:
+        # 1. 获取更新时间
+        main_response = requests.get(main_url, headers=headers, timeout=10)
+        main_response.raise_for_status()  # 检查请求是否成功
+
+        soup = BeautifulSoup(main_response.text, 'html.parser')
+        last_modified_element = soup.find('div', id='last-modified')
+
+        if last_modified_element:
+            update_time = last_modified_element.text.strip()
+        else:
+            update_time = "未找到更新时间"
+
+        # 2. 获取图片列表
+        images_response = requests.get(images_api_url, headers=headers, timeout=10)
+        images_response.raise_for_status()
+
+        radar_data = json.loads(images_response.text)
+
+        # 解析图片数据
+        last_modified_epoch = radar_data.get('lastModified', 0)
+        last_modified_datetime = datetime.fromtimestamp(last_modified_epoch / 1000).strftime('%Y-%m-%d %H:%M:%S UTC')
+
+        images = radar_data.get('images', [])
+
+        # 提取图片信息
+        image_info = []
+        for img in images:
+            epoch = img.get('epoch', 0)
+            url = img.get('url', '')
+            img_datetime = datetime.fromtimestamp(epoch / 1000).strftime('%Y-%m-%d %H:%M:%S')
+
+            image_info.append({
+                'datetime': img_datetime,
+                'url': url,
+                'epoch': epoch
+            })
+
+        return {
+            'page_update_time': update_time,
+            'data_last_modified': last_modified_datetime,
+            'images': image_info
+        }
+
+    except requests.exceptions.RequestException as e:
+        print(f"网络请求错误: {e}")
+        return None
+    except json.JSONDecodeError as e:
+        print(f"JSON解析错误: {e}")
+        return None
+    except Exception as e:
+        print(f"其他错误: {e}")
+        return None
+
+
+def update_radar_cache():
+    """更新雷达数据缓存"""
+    global radar_data_cache
+
+    while True:
+        try:
+            new_data = fetch_radar_data()
+            if new_data:
+                radar_data_cache = {
+                    'images': new_data['images'],
+                    'last_modified': new_data['data_last_modified'],
+                    'page_update_time': new_data['page_update_time'],
+                    'last_fetch_time': time.time()
+                }
+                print(f"雷达数据缓存已更新，共{len(new_data['images'])}张图片")
+        except Exception as e:
+            print(f"更新雷达缓存时出错: {e}")
+
+        # 等待指定时间后再次更新
+        time.sleep(CACHE_REFRESH_INTERVAL)
+
+
+# 在启动时立即获取一次数据
+def init_radar_cache():
+    """初始化雷达缓存"""
+    global radar_data_cache
+    new_data = fetch_radar_data()
+    if new_data:
+        radar_data_cache = {
+            'images': new_data['images'],
+            'last_modified': new_data['data_last_modified'],
+            'page_update_time': new_data['page_update_time'],
+            'last_fetch_time': time.time()
+        }
+        print(f"雷达缓存初始化完成，共{len(new_data['images'])}张图片")
+
+# 初始化缓存
+init_radar_cache()
+
+# 启动缓存更新线程
+cache_thread = threading.Thread(target=update_radar_cache, daemon=True)
+cache_thread.start()
+
 # 导航页面
 @app.route("/")
 def home():
@@ -239,6 +373,17 @@ def get_pollution_data():
 @app.route("/api/pollution-chart-data")
 def get_pollution_chart_data():
     return jsonify(parse_statistics_file(STATISTICS_FILE_PATH))
+
+
+# 雷达数据接口
+@app.route("/api/radar-data")
+def get_radar_data():
+    return jsonify({
+        "success": len(radar_data_cache['images']) > 0,
+        "images": radar_data_cache['images'],
+        "last_modified": radar_data_cache['last_modified'],
+        "page_update_time": radar_data_cache['page_update_time']
+    })
 
 
 if __name__ == "__main__":
